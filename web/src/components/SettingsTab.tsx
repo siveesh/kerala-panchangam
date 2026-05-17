@@ -2,8 +2,8 @@
 // SettingsTab — location, calculation mode, language, nakshatra policy, Śrāddham
 // ─────────────────────────────────────────────────────────────────────────────
 
-import type { AppPreferences, GeoLocation, CalculationMode } from '../models/CoreTypes'
-import { KERALA_DISTRICTS, MAJOR_CITIES, INTERNATIONAL_CITIES } from '../models/CoreTypes'
+import type { AppPreferences, CalculationMode } from '../models/CoreTypes'
+import { LocationPicker } from './LocationPicker'
 
 interface Props {
   prefs: AppPreferences
@@ -46,30 +46,18 @@ const selectCls = 'w-full text-sm text-stone-800 outline-none bg-transparent'
 export function SettingsTab({ prefs, onChange }: Props) {
   const set = (changes: Partial<AppPreferences>) => onChange({ ...prefs, ...changes })
 
-  const allLocations = [...KERALA_DISTRICTS, ...MAJOR_CITIES, ...INTERNATIONAL_CITIES]
-
   return (
     <div className="flex-1 overflow-y-auto px-4 py-4">
       <h1 className="font-semibold text-stone-800 mb-4">Settings</h1>
 
       {/* ── Location ─────────────────────────────────────────── */}
       <Section title="Location">
-        <Row label="District / City">
-          <select className={selectCls} value={prefs.location.name}
-            onChange={e => {
-              const loc = allLocations.find(l => l.name === e.target.value)
-              if (loc) set({ location: loc })
-            }}>
-            <optgroup label="Kerala Districts">
-              {KERALA_DISTRICTS.map(l => <option key={l.name}>{l.name}</option>)}
-            </optgroup>
-            <optgroup label="Major Cities">
-              {MAJOR_CITIES.map(l => <option key={l.name}>{l.name}</option>)}
-            </optgroup>
-            <optgroup label="International">
-              {INTERNATIONAL_CITIES.map(l => <option key={l.name}>{l.name}</option>)}
-            </optgroup>
-          </select>
+        <Row label="District / City"
+          hint="Type any city name to search. Not in the list? Use 'Enter coordinates manually' for a custom location.">
+          <LocationPicker
+            value={prefs.location}
+            onSelect={loc => set({ location: loc })}
+          />
         </Row>
         <Row label="Latitude">
           <span className="text-sm text-stone-400">{prefs.location.latitude.toFixed(4)}° N</span>

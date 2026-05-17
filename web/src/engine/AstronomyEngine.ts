@@ -4,7 +4,7 @@
 // Provides Sun longitude, Moon longitude, ayanamsa, and solar day.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { toRad, toDeg, normalise, julianDay, julianCenturies, tzOffsetMinutes } from '../utils/math'
+import { toRad, toDeg, normalise, julianDay, julianCenturies } from '../utils/math'
 import { tropicalGeocentricLongitude } from './PlanetaryCalculator'
 import type { GeoLocation } from '../models/CoreTypes'
 
@@ -15,13 +15,16 @@ export interface SolarDay {
 
 // ---------------------------------------------------------------------------
 // Ayanamsa (Lahiri / Chitrapaksha)
-// IAU reference: 23.1898° at J2000.0; precession 50.290966"/year
+// Traditional Indian Lahiri value: 23.85675° at J2000.0; precession 50.290966"/year
+// This matches N.C. Lahiri's 1956 definition used by Kerala panchangam software
+// and prokerala.com. Do NOT use the Swiss Ephemeris IAU value (23.1898°) —
+// that definition gives nakshatra dates 1 day off from traditional almanacs.
 // ---------------------------------------------------------------------------
 export function lahiriAyanamsa(date: Date): number {
   const jd = julianDay(date)
   const T = julianCenturies(jd)
   const years = T * 100
-  return 23.1898 + (50.290966 / 3600) * years
+  return 23.85675 + (50.290966 / 3600) * years
 }
 
 // ---------------------------------------------------------------------------
@@ -77,8 +80,10 @@ export function solarDay(date: Date, location: GeoLocation): SolarDay {
   const sinDec = Math.sin(eps) * Math.sin(sunLon)
   const dec = Math.asin(sinDec)
 
-  // Hour angle for standard sunrise (solar depression = -0.833°)
-  const cosH = (Math.cos(toRad(-0.8333)) - Math.sin(lat) * sinDec)
+  // Hour angle for standard sunrise (solar depression h0 = -0.833°)
+  // cosH = (sin(h0) - sin(lat)·sin(dec)) / (cos(lat)·cos(dec))
+  // Must use Math.sin(h0), NOT Math.cos(h0) — sin(-0.833°)≈-0.01454 gives correct H≈90°
+  const cosH = (Math.sin(toRad(-0.8333)) - Math.sin(lat) * sinDec)
              / (Math.cos(lat) * Math.cos(dec))
   // Clamp to avoid NaN at extreme latitudes
   const cosHClamped = Math.max(-1, Math.min(1, cosH))
@@ -94,22 +99,18 @@ export function solarDay(date: Date, location: GeoLocation): SolarDay {
   // Local apparent noon offset from UTC noon
   const noonOffsetMin = -lon * 4 + EoTmin  // minutes from UTC noon
 
-  // UTC times (minutes past midnight)
+  // UTC times (minutes from UTC midnight of the UTC date containing `date`)
   const noonUTC = 720 + noonOffsetMin       // 720 = 12 * 60
   const sunriseUTC = noonUTC - H * 4
   const sunsetUTC  = noonUTC + H * 4
 
-  // Build Date objects: use the calendar-date portion in the location's TZ
-  const tzOffset = tzOffsetMinutes(date, location.timeZoneId)
-  // "Today" in local time — find the UTC start of the local calendar day
-  const localDayStart = new Date(date.getTime() - (tzOffset - Math.floor(tzOffset / (24*60)) * (24*60)) * 60_000)
-  const startOfLocalDay = new Date(localDayStart)
-  startOfLocalDay.setUTCHours(0, 0, 0, 0)
-  // Adjust to local midnight in UTC
-  const localMidnightUTC = new Date(startOfLocalDay.getTime() - tzOffset * 60_000)
+  // sunriseUTC / sunsetUTC are minutes from UTC midnight of the UTC day of `date`.
+  // Zero out the time part of date to get UTC midnight, then add the offsets.
+  const utcMidnight = new Date(date)
+  utcMidnight.setUTCHours(0, 0, 0, 0)
 
-  const sunrise = new Date(localMidnightUTC.getTime() + sunriseUTC * 60_000)
-  const sunset  = new Date(localMidnightUTC.getTime() + sunsetUTC  * 60_000)
+  const sunrise = new Date(utcMidnight.getTime() + sunriseUTC * 60_000)
+  const sunset  = new Date(utcMidnight.getTime() + sunsetUTC  * 60_000)
 
   return { sunrise, sunset }
 }

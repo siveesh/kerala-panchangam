@@ -10,14 +10,14 @@ import type { PanchangamDay } from '../models/PanchangamDay'
 import { NAKSHATRAS, MALAYALAM_MONTHS, TITHIS } from '../models/MalayalamCalendar'
 import type { NakshatraId, MalayalamMonthId, TithiId } from '../models/MalayalamCalendar'
 import { calculateDay } from '../engine/PanchangamCalculator'
-import { KERALA_DISTRICTS, MAJOR_CITIES, INTERNATIONAL_CITIES, DEFAULT_LOCATION } from '../models/CoreTypes'
+import { DEFAULT_LOCATION } from '../models/CoreTypes'
 import type { GeoLocation } from '../models/CoreTypes'
+import { LocationPicker } from './LocationPicker'
 import { nakshatraFromLongitude } from '../models/MalayalamCalendar'
 import { siderealMoonLongitude, lahiriAyanamsa } from '../engine/AstronomyEngine'
 import { tropicalGeocentricLongitude } from '../engine/PlanetaryCalculator'
 import { julianDay, normalise } from '../utils/math'
 
-const ALL_LOCATIONS = [...KERALA_DISTRICTS, ...MAJOR_CITIES, ...INTERNATIONAL_CITIES]
 
 interface Props {
   profile: PersonProfile
@@ -112,12 +112,18 @@ function combineDateTimeToISO(dateStr: string, timeStr: string, tzId = 'Asia/Kol
 export function ProfileEditor({ profile, days, onSave, onCancel, onDelete }: Props) {
   const [draft, setDraft] = useState<PersonProfile>({ ...profile })
   const [birthLocation, setBirthLocation] = useState<GeoLocation>(() => {
-    const stored = draft.birthDetails?.birthLocationName
-    return ALL_LOCATIONS.find(l => l.name === stored) ?? DEFAULT_LOCATION
+    const bd = draft.birthDetails
+    if (bd?.birthLocationName && bd.birthLatitude !== undefined && bd.birthLongitude !== undefined && bd.birthTimeZoneId) {
+      return { name: bd.birthLocationName, latitude: bd.birthLatitude, longitude: bd.birthLongitude, timeZoneId: bd.birthTimeZoneId }
+    }
+    return DEFAULT_LOCATION
   })
   const [deathLocation, setDeathLocation] = useState<GeoLocation>(() => {
-    const stored = draft.deathDetails?.deathLocationName
-    return ALL_LOCATIONS.find(l => l.name === stored) ?? DEFAULT_LOCATION
+    const dd = draft.deathDetails
+    if (dd?.deathLocationName && dd.deathLatitude !== undefined && dd.deathLongitude !== undefined && dd.deathTimeZoneId) {
+      return { name: dd.deathLocationName, latitude: dd.deathLatitude, longitude: dd.deathLongitude, timeZoneId: dd.deathTimeZoneId }
+    }
+    return DEFAULT_LOCATION
   })
   const [birthTimeLocal, setBirthTimeLocal] = useState(() =>
     isoToLocalHHMM(draft.birthDetails?.birthTimeISO, draft.birthDetails?.birthTimeZoneId ?? 'Asia/Kolkata')
@@ -286,23 +292,11 @@ export function ProfileEditor({ profile, days, onSave, onCancel, onDelete }: Pro
           </Field>
 
           <Field label="Place of Birth"
-            hint={`Nakshatra calculated using ${birthLocation.timeZoneId} timezone. Change if born outside India.`}>
-            <select className={selectCls}
-              value={birthLocation.name}
-              onChange={e => {
-                const loc = ALL_LOCATIONS.find(l => l.name === e.target.value)
-                if (loc) setBirthLocation(loc)
-              }}>
-              <optgroup label="Kerala Districts">
-                {KERALA_DISTRICTS.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-              </optgroup>
-              <optgroup label="Major Cities">
-                {MAJOR_CITIES.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-              </optgroup>
-              <optgroup label="International">
-                {INTERNATIONAL_CITIES.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-              </optgroup>
-            </select>
+            hint={`Nakshatra calculated using ${birthLocation.timeZoneId} timezone. Type to search or enter coordinates manually.`}>
+            <LocationPicker
+              value={birthLocation}
+              onSelect={loc => setBirthLocation(loc)}
+            />
           </Field>
 
           <Field label="Time of Birth"
@@ -398,22 +392,10 @@ export function ProfileEditor({ profile, days, onSave, onCancel, onDelete }: Pro
 
               <Field label="Place of Death"
                 hint={`Time interpreted in ${deathLocation.timeZoneId} timezone.`}>
-                <select className={selectCls}
-                  value={deathLocation.name}
-                  onChange={e => {
-                    const loc = ALL_LOCATIONS.find(l => l.name === e.target.value)
-                    if (loc) setDeathLocation(loc)
-                  }}>
-                  <optgroup label="Kerala Districts">
-                    {KERALA_DISTRICTS.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-                  </optgroup>
-                  <optgroup label="Major Cities">
-                    {MAJOR_CITIES.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-                  </optgroup>
-                  <optgroup label="International">
-                    {INTERNATIONAL_CITIES.map(l => <option key={l.name} value={l.name}>{l.name}</option>)}
-                  </optgroup>
-                </select>
+                <LocationPicker
+                  value={deathLocation}
+                  onSelect={loc => setDeathLocation(loc)}
+                />
               </Field>
 
               <Field label="Time of Death"

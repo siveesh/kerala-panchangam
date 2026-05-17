@@ -29,9 +29,10 @@ const ELEMENTS: Partial<Record<PlanetBody, KeplerElements>> = {
 }
 
 // ---------------------------------------------------------------------------
-// 30-term Moon longitude series (Meeus Ch.47, top 30 terms by amplitude)
-// Each entry: [l, l', F, D, Ω,  Σl (0.001″),  Σr (0.001 km)]
-// We only use Σl for longitude.
+// 30-term Moon longitude series (Meeus Ch.47 Table 47.A)
+// Column order: [D, M, M', F, Ω,  Σl (×0.000001°)]
+// D = mean elongation, M = Sun mean anomaly, M' = Moon mean anomaly,
+// F = argument of latitude.  We only use Σl for longitude.
 // ---------------------------------------------------------------------------
 const MOON_TERMS: [number,number,number,number,number,number][] = [
   [ 0, 0, 0, 1, 0,  6288774],
@@ -141,11 +142,12 @@ function moonLongitude(jd: number): number {
   const E = 1 - 0.002516*T - 0.0000074*T2
 
   let sumL = 0
-  for (const [l, lp, f, d, , sl] of MOON_TERMS) {
-    const arg = l*Mpr + lp*Mr + f*Fr + d*Dr   // Ω term omitted (already in Lp)
+  for (const [d, m, mp, f, , sl] of MOON_TERMS) {
+    // Columns: D, M, M', F (Meeus Table 47.A order)
+    const arg = d*Dr + m*Mr + mp*Mpr + f*Fr   // Ω already folded into Lp
     let coeff = sl
-    if (Math.abs(lp) === 1) coeff *= E
-    if (Math.abs(lp) === 2) coeff *= E * E
+    if (Math.abs(m) === 1) coeff *= E          // E correction for |M|=1 terms
+    if (Math.abs(m) === 2) coeff *= E * E      // E² correction for |M|=2 terms
     sumL += coeff * Math.sin(arg)
   }
 
