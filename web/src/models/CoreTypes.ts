@@ -85,7 +85,7 @@ export interface AppPreferences {
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
   location: DEFAULT_LOCATION,
-  calculationMode: 'keralaTraditional',
+  calculationMode: 'majorityCivilDay',
   language: 'english',
   ayanamsa: 'lahiri',
   defaultNakshatraPolicy: 'alwaysSecond',
