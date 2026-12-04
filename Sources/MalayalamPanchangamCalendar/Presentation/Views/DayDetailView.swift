@@ -85,7 +85,7 @@ struct DayDetailView: View {
             metric("Sunrise",    time(day.sunrise),        "sunrise.fill")
             metric("Sunset",     time(day.sunset),         "sunset.fill")
             // Row 2: Main Star + Sunrise Star
-            metric("Star (Main)",    star(day.mainNakshatra),    "sparkle")
+            metric(day.nakshatraOverrideSource == nil ? "Star (Main)" : "Star (Published)", star(day.mainNakshatra), "sparkle")
             metric("Star (Sunrise)", star(day.sunriseNakshatra), "sun.max")
             // Row 3: Tithi + Kollavarsham
             metric("Tithi",       "\(day.tithi.englishName)  \(day.tithi.paksha)", "moonphase.first.quarter")

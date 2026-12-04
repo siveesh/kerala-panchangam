@@ -73,9 +73,10 @@ export function SettingsTab({ prefs, onChange }: Props) {
       {/* ── Calculation ─────────────────────────────────────── */}
       <Section title="Calculation">
         <Row label="Mode"
-          hint="Kerala Traditional: nakshatra at sunrise. Majority Civil Day: nakshatra covering the most daylight hours.">
+          hint="Published Calendar: nakshatra at sunrise, matched to the Malayala Manorama calendar where available. Majority Civil Day: nakshatra covering most of the day.">
           <select className={selectCls} value={prefs.calculationMode}
             onChange={e => set({ calculationMode: e.target.value as CalculationMode })}>
+            <option value="publishedCalendar">Published Calendar (Manorama)</option>
             <option value="keralaTraditional">Kerala Traditional</option>
             <option value="sunriseNakshatra">Sunrise Nakshatra</option>
             <option value="majorityCivilDay">Majority Civil Day</option>

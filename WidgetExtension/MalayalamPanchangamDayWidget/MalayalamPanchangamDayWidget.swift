@@ -1,56 +1,51 @@
 import SwiftUI
 import WidgetKit
+import OSLog
 
 // MARK: - Timeline Entry
 
 struct MalayalamPanchangamDayEntry: TimelineEntry {
     let date: Date
     let snapshot: PanchangamDaySnapshot
+    var message: String? = nil
 }
 
-// MARK: - Provider
-
 struct MalayalamPanchangamDayProvider: TimelineProvider {
-
     func placeholder(in context: Context) -> MalayalamPanchangamDayEntry {
         MalayalamPanchangamDayEntry(date: .now, snapshot: .placeholder)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (MalayalamPanchangamDayEntry) -> Void) {
-        completion(MalayalamPanchangamDayEntry(date: .now, snapshot: loadSnapshot()))
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (MalayalamPanchangamDayEntry) -> Void) {
+        if context.isPreview {
+            completion(placeholder(in: context))
+        } else {
+            getTimeline(in: context) { timeline in completion(timeline.entries[0]) }
+        }
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<MalayalamPanchangamDayEntry>) -> Void) {
-        let entry = MalayalamPanchangamDayEntry(date: .now, snapshot: loadSnapshot())
-        // Refresh every 6 hours; WidgetCenter.reloadTimelines is also called
-        // by the main app whenever a new calendar is generated.
-        let next = Calendar.current.date(byAdding: .hour, value: 6, to: .now)
-                    ?? .now.addingTimeInterval(21_600)
-        completion(Timeline(entries: [entry], policy: .after(next)))
-    }
-
-    // MARK: - Data loading
-
-    private func loadSnapshot() -> PanchangamDaySnapshot {
-        // App Group container (preferred — works when properly provisioned)
-        if let base = FileManager.default.containerURL(
-                forSecurityApplicationGroupIdentifier: "group.com.malayalampanchangam.calendar") {
-            let url = base
-                .appending(path: "MalayalamPanchangamCalendar", directoryHint: .isDirectory)
-                .appending(path: "WidgetDaySnapshot.json")
-            if let data = try? Data(contentsOf: url),
-               let snapshot = try? JSONDecoder().decode(PanchangamDaySnapshot.self, from: data) {
-                return snapshot
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<MalayalamPanchangamDayEntry>) -> Void) {
+        Task {
+            let now = Date.now
+            let configuration: PanchangamWidgetConfiguration
+            do {
+                configuration = try WidgetConfigurationStore().load()
+            } catch {
+                Logger(subsystem: "com.malayalampanchangam.calendar", category: "Widget").error("Widget configuration unavailable")
+                completion(Timeline(entries: [MalayalamPanchangamDayEntry(date: now, snapshot: .placeholder,
+                    message: "Open the app once to set up your widget.")], policy: .after(now.addingTimeInterval(900))))
+                return
+            }
+            do {
+                let result = try await WidgetTimelineBuilder().build(configuration: configuration, now: now)
+                let entries = result.entries.map { MalayalamPanchangamDayEntry(date: $0.date, snapshot: $0.snapshot) }
+                Logger(subsystem: "com.malayalampanchangam.calendar", category: "Widget").notice("Created seven daily widget entries")
+                completion(Timeline(entries: entries, policy: .after(result.reloadAfter)))
+            } catch {
+                Logger(subsystem: "com.malayalampanchangam.calendar", category: "Widget").error("Widget calculation failed")
+                completion(Timeline(entries: [MalayalamPanchangamDayEntry(date: now, snapshot: .placeholder,
+                    message: "Panchangam unavailable. Will try again shortly.")], policy: .after(now.addingTimeInterval(900))))
             }
         }
-        // Direct path fallback for dev-signed builds (no provisioning profile)
-        let direct = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Group Containers/group.com.malayalampanchangam.calendar/MalayalamPanchangamCalendar/WidgetDaySnapshot.json")
-        if let data = try? Data(contentsOf: direct),
-           let snapshot = try? JSONDecoder().decode(PanchangamDaySnapshot.self, from: data) {
-            return snapshot
-        }
-        return .placeholder
     }
 }
 
@@ -221,11 +216,19 @@ struct MalayalamPanchangamDayWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        if let message = entry.message {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Panchangam", systemImage: "moon.stars.fill").font(.headline)
+                Text(message).font(.caption)
+            }
+            .containerBackground(.background, for: .widget)
+        } else {
         switch family {
         case .systemMedium:
             MediumWidgetView(s: entry.snapshot)
         default:
             SmallWidgetView(s: entry.snapshot)
+        }
         }
     }
 }

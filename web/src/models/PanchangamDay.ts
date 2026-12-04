@@ -23,6 +23,7 @@ export interface PanchangamDay {
   sunrise: Date
   sunset: Date
   mainNakshatra: NakshatraId       // Nakshatra per chosen CalculationMode
+  nakshatraOverrideSource?: string // Set when mainNakshatra came from a published calendar
   nakshatraPeriods: NakshatraPeriod[]
   tithi: TithiId
   malayalamMonth: MalayalamMonthId

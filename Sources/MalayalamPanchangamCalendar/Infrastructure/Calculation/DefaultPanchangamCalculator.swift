@@ -5,6 +5,7 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
     private let rahuCalculator: RahuPeriodCalculator
     private let malayalamDateCalculator: MalayalamDateCalculator
     private let tithiCalculator: TithiCalculator
+    private let publishedCalendars: PublishedNakshatraProviding
 
     // Avoid re-creating Calendar (an expensive struct) on every calculateDay call.
     // Safe inside an actor: single-threaded access is guaranteed.
@@ -14,12 +15,14 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
         astronomy: AstronomicalComputing = ApproximateAstronomyEngine(),
         rahuCalculator: RahuPeriodCalculator = RahuPeriodCalculator(),
         malayalamDateCalculator: MalayalamDateCalculator = MalayalamDateCalculator(),
-        tithiCalculator: TithiCalculator = TithiCalculator()
+        tithiCalculator: TithiCalculator = TithiCalculator(),
+        publishedCalendars: PublishedNakshatraProviding = BundledPublishedCalendars()
     ) {
         self.astronomy = astronomy
         self.rahuCalculator = rahuCalculator
         self.malayalamDateCalculator = malayalamDateCalculator
         self.tithiCalculator = tithiCalculator
+        self.publishedCalendars = publishedCalendars
     }
 
     func calculateYear(year: Int, location: GeoLocation, mode: CalculationMode) async throws -> [PanchangamDay] {
@@ -57,7 +60,8 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
 
         let nakshatraWindow: DateInterval = switch mode {
         case .keralaTraditional:  DateInterval(start: solar.sunrise, end: nextSolar.sunrise)
-        case .sunriseNakshatra:   DateInterval(start: solar.sunrise, end: solar.sunrise.addingTimeInterval(60))
+        case .sunriseNakshatra, .publishedCalendar:
+                                  DateInterval(start: solar.sunrise, end: solar.sunrise.addingTimeInterval(60))
         case .majorityCivilDay:   DateInterval(start: civilStart, end: civilEnd)
         }
 
@@ -67,7 +71,12 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
 
         let periods    = nakshatraPeriods(in: nakshatraWindow, ayanamsa: ayanamsa)
         let sunriseStar = nakshatra(at: solar.sunrise, ayanamsa: ayanamsa)
-        let mainStar   = dominantNakshatra(mode: mode, periods: periods, sunrise: solar.sunrise, ayanamsa: ayanamsa)
+        let isoKey     = PanchangamFormatters.dateKey(for: date, timeZone: location.timeZone)
+        let published  = mode == .publishedCalendar
+            ? publishedCalendars.nakshatra(isoDateKey: isoKey, timeZone: location.timeZone)
+            : nil
+        let mainStar   = published?.nakshatra
+            ?? dominantNakshatra(mode: mode, periods: periods, sunrise: solar.sunrise, ayanamsa: ayanamsa)
         let transition = periods.first { $0.start > nakshatraWindow.start }?.start
 
         let sunLongitude  = astronomy.tropicalSunLongitude(on: solar.sunrise)
@@ -82,7 +91,7 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
 
         return PanchangamDay(
             date: calendar.startOfDay(for: date),
-            isoDateKey: PanchangamFormatters.dateKey(for: date, timeZone: location.timeZone),
+            isoDateKey: isoKey,
             location: location,
             calculationMode: mode,
             malayalamMonth: malayalam.month,
@@ -106,7 +115,8 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
                 siderealSunLongitude: siderealSun,
                 siderealMoonLongitude: siderealMoon,
                 lahiriAyanamsa: ayanamsa
-            )
+            ),
+            nakshatraOverrideSource: published?.source
         )
     }
 
@@ -128,7 +138,7 @@ actor DefaultPanchangamCalculator: PanchangamCalculator {
         sunrise: Date,
         ayanamsa: Double
     ) -> Nakshatra {
-        if mode == .sunriseNakshatra {
+        if mode == .sunriseNakshatra || mode == .publishedCalendar {
             return nakshatra(at: sunrise, ayanamsa: ayanamsa)
         }
         return periods.max(by: { $0.duration < $1.duration })?.nakshatra

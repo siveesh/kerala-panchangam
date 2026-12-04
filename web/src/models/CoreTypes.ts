@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type CalculationMode =
+  | 'publishedCalendar'   // Default: nakshatra at sunrise, corrected to match bundled published calendars (Manorama)
   | 'keralaTraditional'   // Nakshatra at sunrise; if transitions after sunrise, next nakshatra
   | 'sunriseNakshatra'    // Always use nakshatra prevailing at exact sunrise
   | 'majorityCivilDay'    // Nakshatra covering most of the civil day
@@ -85,7 +86,7 @@ export interface AppPreferences {
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
   location: DEFAULT_LOCATION,
-  calculationMode: 'majorityCivilDay',
+  calculationMode: 'publishedCalendar',
   language: 'english',
   ayanamsa: 'lahiri',
   defaultNakshatraPolicy: 'alwaysSecond',

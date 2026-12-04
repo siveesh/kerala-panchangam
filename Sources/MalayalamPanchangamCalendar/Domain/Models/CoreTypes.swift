@@ -1,6 +1,9 @@
 import Foundation
 
 enum CalculationMode: String, CaseIterable, Codable, Identifiable, Sendable {
+    /// Default. Star prevailing at sunrise (matches printed Kerala almanacs), then corrected
+    /// day-by-day against bundled published calendars where one exists for that year.
+    case publishedCalendar
     case keralaTraditional
     case sunriseNakshatra
     case majorityCivilDay
@@ -9,6 +12,7 @@ enum CalculationMode: String, CaseIterable, Codable, Identifiable, Sendable {
 
     var title: String {
         switch self {
+        case .publishedCalendar: "Published Calendar (Manorama)"
         case .keralaTraditional: "Kerala Traditional"
         case .sunriseNakshatra: "Sunrise Nakshatra"
         case .majorityCivilDay: "Majority Civil Day"

@@ -1,6 +1,7 @@
 import Foundation
 
 actor FilePanchangamCache: PanchangamDayCaching {
+    private static let cacheVersion = 2
     private let rootURL: URL
 
     init(rootURL: URL? = nil) {
@@ -34,6 +35,7 @@ actor FilePanchangamCache: PanchangamDayCaching {
             .joined(separator: "-")
             .trimmingCharacters(in: .init(charactersIn: "-"))
         let name = safeLocation.isEmpty ? "unknown" : safeLocation
-        return rootURL.appending(path: "\(year)-\(name)-\(mode.rawValue).json")
+        // Bump cacheVersion whenever the day-assignment rule or bundled published data changes.
+        return rootURL.appending(path: "\(year)-\(name)-\(mode.rawValue)-v\(Self.cacheVersion).json")
     }
 }

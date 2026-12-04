@@ -179,7 +179,7 @@ final class FamilyViewModel {
             let day = try await panchangamCalculator.calculateDay(
                 date: birth.dateOfBirth,
                 location: location,
-                mode: .keralaTraditional
+                mode: .publishedCalendar
             )
 
             // ── Nakshatra: use exact birth time when known ─────────────────────
@@ -252,7 +252,7 @@ final class FamilyViewModel {
             let day = try await panchangamCalculator.calculateDay(
                 date: death.dateOfDeath,
                 location: location,
-                mode: .keralaTraditional
+                mode: .publishedCalendar
             )
 
             // Use exact death time for Nakshatra when known (same logic as birth).
@@ -401,7 +401,7 @@ final class FamilyViewModel {
                 let nextYearDays = try await panchangamCalculator.calculateYear(
                     year: currentYear + 1,
                     location: location,
-                    mode: .keralaTraditional
+                    mode: .publishedCalendar
                 )
                 pool = days + nextYearDays
             } catch {

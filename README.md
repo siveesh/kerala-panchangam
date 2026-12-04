@@ -191,3 +191,7 @@ MIT License — see [`LICENSE`](LICENSE) for details.
 ---
 
 *Built with SwiftUI · Swift 6 · macOS 14.6+*
+
+## Widget automatic refresh repair (September 2026)
+
+The widget now generates daily timelines independently of the app using saved location/settings. Signed builds use the paid developer team and a verified team-prefixed macOS App Group. See [Widget guide](Docs/WidgetExtension.md) and [verification evidence](Docs/WidgetRefreshVerification.md). Run a signed Debug build with `./script/build_and_run.sh --verify`. The original root DMG predates this update.

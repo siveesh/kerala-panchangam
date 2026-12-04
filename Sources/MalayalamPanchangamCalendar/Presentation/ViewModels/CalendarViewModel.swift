@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 #if canImport(WidgetKit)
 import WidgetKit
 #endif
@@ -31,12 +32,11 @@ final class CalendarViewModel {
 
     private let generator: YearGenerationService
     private let preferencesStore: AppPreferencesStoring
-    private let widgetSnapshotStore: WidgetSnapshotStore
 
     init(
         selectedYear: Int = Calendar(identifier: .gregorian).component(.year, from: .now),
         selectedLocation: GeoLocation = .thrissur,
-        calculationMode: CalculationMode = .keralaTraditional,
+        calculationMode: CalculationMode = .publishedCalendar,
         languagePreference: LanguagePreference = .bilingual,
         validationStrictness: ValidationStrictness = .standard,
         ayanamsaSelection: AyanamsaSelection = .lahiri,
@@ -47,8 +47,7 @@ final class CalendarViewModel {
         duplicateNakshatraThreshold: DuplicateNakshatraThreshold = .default,
         shraddhamObservanceMode: ShraddhamObservanceMode = .nakshatraOnly,
         generator: YearGenerationService = YearGenerationService(),
-        preferencesStore: AppPreferencesStoring = UserDefaultsAppPreferencesStore(),
-        widgetSnapshotStore: WidgetSnapshotStore = WidgetSnapshotStore()
+        preferencesStore: AppPreferencesStoring = UserDefaultsAppPreferencesStore()
     ) {
         self.selectedYear = selectedYear
         self.selectedLocation = selectedLocation
@@ -65,7 +64,6 @@ final class CalendarViewModel {
         self.focusedMonth = Calendar(identifier: .gregorian).component(.month, from: .now)
         self.generator = generator
         self.preferencesStore = preferencesStore
-        self.widgetSnapshotStore = widgetSnapshotStore
     }
 
     var filteredDays: [PanchangamDay] {
@@ -217,7 +215,7 @@ final class CalendarViewModel {
             } else if selectedDayID == nil || !generated.contains(where: { $0.id == selectedDayID }) {
                 selectedDayID = generated.first(where: { gregorianMonth(for: $0.date) == focusedMonth })?.id ?? generated.first?.id
             }
-            publishSelectedDaySnapshot()
+            publishWidgetConfiguration()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -238,9 +236,11 @@ final class CalendarViewModel {
         duplicateNakshatraPolicy = preferences.duplicateNakshatraPolicy
         duplicateNakshatraThreshold = preferences.duplicateNakshatraThreshold
         shraddhamObservanceMode = preferences.shraddhamObservanceMode
+        publishWidgetConfiguration()
     }
 
     func savePreferences() {
+        publishWidgetConfiguration()
         let preferences = AppPreferences(
             preferredLocation: selectedLocation,
             calculationMode: calculationMode,
@@ -262,7 +262,6 @@ final class CalendarViewModel {
     func select(day: PanchangamDay) {
         selectedDayID = day.id
         focusedMonth = gregorianMonth(for: day.date)
-        publishSelectedDaySnapshot()
     }
 
     func moveFocusedMonth(by offset: Int) {
@@ -341,15 +340,18 @@ final class CalendarViewModel {
         return Int(key[key.index(key.startIndex, offsetBy: 5)..<key.index(key.startIndex, offsetBy: 7)])
     }
 
-    private func publishSelectedDaySnapshot() {
-        guard let selectedDay else { return }
-        let snapshot = PanchangamDaySnapshot(day: selectedDay, languagePreference: languagePreference)
-        Task {
-            if (try? await widgetSnapshotStore.saveSnapshot(snapshot)) != nil {
+    private func publishWidgetConfiguration() {
+        do {
+            let changed = try WidgetConfigurationStore().save(PanchangamWidgetConfiguration(
+                location: selectedLocation, mode: calculationMode,
+                language: languagePreference, uses24HourTime: uses24HourTime))
+            if changed {
                 #if canImport(WidgetKit)
                 WidgetCenter.shared.reloadTimelines(ofKind: "MalayalamPanchangamDayWidget")
                 #endif
             }
+        } catch {
+            Logger(subsystem: "com.malayalampanchangam.calendar", category: "Widget").error("Unable to publish widget configuration: \(String(describing: type(of: error)), privacy: .public)")
         }
     }
 }

@@ -7,6 +7,7 @@
 import { julianDay, normalise, localDateString, localMidnight, tzOffsetMinutes } from '../utils/math'
 import { solarDay, siderealSunLongitude, siderealMoonLongitude, tropicalSunLongitude, tropicalMoonLongitude, lahiriAyanamsa } from './AstronomyEngine'
 import { tropicalGeocentricLongitude } from './PlanetaryCalculator'
+import { publishedNakshatra } from './publishedCalendar'
 import { tithiAtSunrise } from './TithiCalculator'
 import { malayalamDate } from './MalayalamDateCalculator'
 import { rahuPeriods } from './RahuKalam'
@@ -18,14 +19,17 @@ import type { NakshatraId } from '../models/MalayalamCalendar'
 // ---------------------------------------------------------------------------
 // Single day calculation
 // ---------------------------------------------------------------------------
-export function calculateDay(date: Date, location: GeoLocation, mode: CalculationMode = 'keralaTraditional'): PanchangamDay {
+export function calculateDay(date: Date, location: GeoLocation, mode: CalculationMode = 'publishedCalendar'): PanchangamDay {
   const { sunrise, sunset } = solarDay(date, location)
 
   // Nakshatra periods (binary search refinement across 36-hour window)
   const nakshatraPeriods = computeNakshatraPeriods(date, location)
 
   // Main nakshatra per mode
-  const mainNakshatra = mainNakshatraForMode(mode, sunrise, nakshatraPeriods)
+  const published = mode === 'publishedCalendar'
+    ? publishedNakshatra(localDateString(date, location.timeZoneId), location.timeZoneId)
+    : null
+  const mainNakshatra = published?.nakshatra ?? mainNakshatraForMode(mode, sunrise, nakshatraPeriods)
 
   // Tithi at sunrise
   const tithi = tithiAtSunrise(sunrise)
@@ -45,6 +49,7 @@ export function calculateDay(date: Date, location: GeoLocation, mode: Calculatio
     sunrise,
     sunset,
     mainNakshatra,
+    nakshatraOverrideSource: published?.source,
     nakshatraPeriods,
     tithi,
     malayalamMonth: mlDate.month,
@@ -60,7 +65,7 @@ export function calculateDay(date: Date, location: GeoLocation, mode: Calculatio
 // Full year generation (returns array of 365/366 PanchangamDay objects)
 // Runs asynchronously in ~20–50ms for a full year in modern browsers.
 // ---------------------------------------------------------------------------
-export async function calculateYear(year: number, location: GeoLocation, mode: CalculationMode = 'keralaTraditional'): Promise<PanchangamDay[]> {
+export async function calculateYear(year: number, location: GeoLocation, mode: CalculationMode = 'publishedCalendar'): Promise<PanchangamDay[]> {
   const days: PanchangamDay[] = []
   const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
   // Extend 45 days into the next year so late Malayalam months (Dhanu: Dec 17–Jan 13,
@@ -155,6 +160,7 @@ function mainNakshatraForMode(
   periods: NakshatraPeriod[],
 ): NakshatraId {
   switch (mode) {
+    case 'publishedCalendar':
     case 'sunriseNakshatra':
       return nakshatraAt(sunrise)
 

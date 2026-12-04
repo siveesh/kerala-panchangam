@@ -54,4 +54,6 @@ struct PanchangamDay: Codable, Hashable, Identifiable, Sendable {
     let yamagandam: TimePeriod
     let gulikaKalam: TimePeriod
     let astronomicalData: AstronomicalData
+    /// Set when `mainNakshatra` was taken from a published calendar instead of calculated.
+    var nakshatraOverrideSource: String? = nil
 }

@@ -59,7 +59,7 @@ struct AppPreferences: Codable, Equatable, Sendable {
 
     static let defaults = AppPreferences(
         preferredLocation: .thrissur,
-        calculationMode: .keralaTraditional,
+        calculationMode: .publishedCalendar,
         languagePreference: .bilingual,
         validationStrictness: .standard,
         ayanamsaSelection: .lahiri,
@@ -92,7 +92,19 @@ actor UserDefaultsAppPreferencesStore: AppPreferencesStoring {
         else {
             return .defaults
         }
-        return preferences
+        return migrated(preferences)
+    }
+
+    /// One-time move off the old default (.keralaTraditional, which put stars on the wrong day
+    /// versus printed calendars). Runs once so a later deliberate choice is respected.
+    private func migrated(_ preferences: AppPreferences) -> AppPreferences {
+        let flag = "MalayalamPanchangamCalendar.Migration.publishedCalendarDefault"
+        guard !defaults.bool(forKey: flag) else { return preferences }
+        defaults.set(true, forKey: flag)
+        guard preferences.calculationMode == .keralaTraditional else { return preferences }
+        var updated = preferences
+        updated.calculationMode = .publishedCalendar
+        return updated
     }
 
     func save(_ preferences: AppPreferences) async {

@@ -15,11 +15,13 @@ struct PanchangamDaySnapshot: Codable, Hashable, Sendable {
     var rahuKalam: String
     var locationName: String
 
-    init(day: PanchangamDay, languagePreference: LanguagePreference = .bilingual) {
+    init(day: PanchangamDay, languagePreference: LanguagePreference = .bilingual, uses24HourTime: Bool = false) {
         let tz = day.location.timeZone
 
         // Format date as "15 May 2026" — readable in widget without abbreviation
         let dateFmt = DateFormatter()
+        dateFmt.calendar = Calendar(identifier: .gregorian)
+        dateFmt.locale = Locale(identifier: "en_US_POSIX")
         dateFmt.dateFormat = "d MMM yyyy"
         dateFmt.timeZone = tz
         gregorianDate = dateFmt.string(from: day.date)
@@ -49,8 +51,12 @@ struct PanchangamDaySnapshot: Codable, Hashable, Sendable {
         case .bilingual: "\(tithiEn) / \(paksha.malayalamName) \(day.tithi.englishName)"
         }
 
-        sunrise  = PanchangamFormatters.time(day.sunrise, timeZone: tz)
-        rahuKalam = "\(PanchangamFormatters.time(day.rahuKalam.start, timeZone: tz)) – \(PanchangamFormatters.time(day.rahuKalam.end, timeZone: tz))"
+        let timeFormatter = DateFormatter()
+        timeFormatter.locale = Locale(identifier: "en_US_POSIX")
+        timeFormatter.timeZone = tz
+        timeFormatter.dateFormat = uses24HourTime ? "HH:mm" : "h:mm a"
+        sunrise = timeFormatter.string(from: day.sunrise)
+        rahuKalam = "\(timeFormatter.string(from: day.rahuKalam.start)) – \(timeFormatter.string(from: day.rahuKalam.end))"
         locationName = day.location.name
     }
 

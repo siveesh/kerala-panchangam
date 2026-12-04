@@ -96,3 +96,21 @@ The day detail screen includes an on-demand validation report. It runs through `
 ## Apple Calendar Rule
 
 Nakshatra-based reminders must be precomputed into individual `CalendarEvent` values. Do not use EventKit recurring rules for nakshatra events.
+
+## Widget automatic refresh repair — 2026-09-22
+
+Status: approved by the user on 2026-09-22; implemented and installed. See WidgetRefreshVerification.md for verification limits.
+
+The existing provider rereads one app-written snapshot every six hours. CalendarViewModel writes the selected day on generation and selection, so the provider cannot advance dates independently.
+
+Implemented design:
+- Share the existing Foundation calculation types and snapshot formatter with the extension through common target source membership, avoiding duplicated astronomy logic or app UI dependencies.
+- Store a versioned widget configuration (location including timezone, calculation mode, language and supported formatting settings) atomically in the shared App Group. Publish configuration and reload the timeline when these settings change.
+- Calculate today plus six future days inside the provider, returning dated entries at local civil midnight in the configured location. Request a replacement timeline before this seven-day window expires. Each subsequent provider invocation recomputes from the current date without launching the containing app.
+- The widget represents today; browsing a historical/future app date must not replace its current-day content. Preserve the existing small/medium layouts.
+- Distinguish unavailable configuration/calculation failures from gallery placeholders; do not show a hard-coded historical day as live data. Log failures without private location details.
+- Configure the paid developer team on both targets and verify App Group access in signed builds. Keep existing app bundle identifiers and user data. Resolve registered group provisioning first; any group identifier change requires an explicit, non-destructive migration from the old shared container. Remove the temporary filesystem exception only after proper shared access is verified.
+
+Validation: deterministic midnight, timezone/DST, leap day/year rollover, settings changes, missing/corrupt configuration, and calculation failure cases; app/extension signed builds and entitlement inspection; installed widget verification with the app terminated. macOS controls actual presentation timing, so exact-second refresh is not promised.
+
+Implementation detail: both targets now use `MURZTM33SD.com.malayalampanchangam.calendar`. The original group denied configuration writes under the new team at runtime. The app republishes widget configuration from existing app preferences into the new group on launch; no old snapshots or personal data are deleted or migrated. The temporary filesystem exception is removed. `Paksha.swift` and the snapshot formatter are shared source files; the extension does not compile the obsolete duplicate snapshot model.
