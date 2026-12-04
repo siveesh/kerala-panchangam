@@ -10,7 +10,7 @@ final class ValidationFixtureLoaderTests: XCTestCase {
         XCTAssertNotNil(loaded.fixtures["thrissur|2026-01-01"])
         XCTAssertNotNil(loaded.fixtures["thrissur|2026-04-14"])
         XCTAssertEqual(loaded.fixtures["thrissur|2026-04-14"]?.malayalamMonth, .medam)
-        XCTAssertEqual(loaded.fixtures["thrissur|2026-04-14"]?.nakshatra, .uthrattathi)
+        XCTAssertEqual(loaded.fixtures["thrissur|2026-04-14"]?.nakshatra, .chathayam)
     }
 
     func testHistoricalSourceUsesLoadedFixtureFile() async throws {

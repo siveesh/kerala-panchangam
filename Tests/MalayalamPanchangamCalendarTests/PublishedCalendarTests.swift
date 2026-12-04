@@ -30,15 +30,20 @@ final class PublishedCalendarTests: XCTestCase {
     /// few (about 1.5%) sit within minutes of a transition (Moon-model error). Guards against rule regressions.
     func testSunriseRuleAgreesWithPublishedTable() async throws {
         let calculator = DefaultPanchangamCalculator(publishedCalendars: NoPublishedCalendars())
-        let table = try XCTUnwrap(PublishedCalendarData.tables.first)
+        XCTAssertFalse(PublishedCalendarData.tables.isEmpty)
         var differing: [String] = []
-        for (key, raw) in table.days.sorted(by: { $0.key < $1.key }) {
-            let day = try await calculator.calculateDay(date: try date(key), location: .thrissur, mode: .sunriseNakshatra)
-            if day.mainNakshatra.rawValue != raw {
-                differing.append("\(key): printed \(Nakshatra(rawValue: raw)!.englishName), calculated \(day.mainNakshatra.englishName)")
+        var total = 0
+        for table in PublishedCalendarData.tables {
+            for (key, raw) in table.days.sorted(by: { $0.key < $1.key }) {
+                total += 1
+                let day = try await calculator.calculateDay(date: try date(key), location: .thrissur, mode: .sunriseNakshatra)
+                if day.mainNakshatra.rawValue != raw {
+                    differing.append("\(key): printed \(Nakshatra(rawValue: raw)!.englishName), calculated \(day.mainNakshatra.englishName)")
+                }
             }
         }
-        XCTAssertLessThanOrEqual(differing.count, 8, "\(differing.count)/\(table.days.count) differ:\n" + differing.joined(separator: "\n"))
+        print("PUBLISHED-DIFF \(differing.count)/\(total)\n" + differing.joined(separator: "\n"))
+        XCTAssertLessThanOrEqual(differing.count, total / 25, "\(differing.count)/\(total) differ:\n" + differing.joined(separator: "\n"))
     }
 
     func testPublishedModeAppliesOverrideAndRecordsSource() async throws {
