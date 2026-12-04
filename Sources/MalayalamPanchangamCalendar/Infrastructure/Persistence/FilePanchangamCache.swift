@@ -1,7 +1,7 @@
 import Foundation
 
 actor FilePanchangamCache: PanchangamDayCaching {
-    private static let cacheVersion = 2
+    private static let cacheVersion = 3
     private let rootURL: URL
 
     init(rootURL: URL? = nil) {
