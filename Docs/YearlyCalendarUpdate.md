@@ -28,6 +28,6 @@ misses sit 5 to 48 minutes after sunrise, so a few days per year always need a m
   and Gulika times follow the standard weekday table and are fine.
 
 ## Current coverage
-- `manorama-2026.json`: 2026-02-01 to 2026-11-30. January 2026 is not included yet (needs re-transcription); it falls back to calculation.
+- `manorama-2026.json`: 2026-01-01 to 2026-11-30 (January from the printed wall calendar; the Manorama app's January page was one day early).
 - `manorama-2027.json`: 2026-12-01 to 2027-12-31.
-- Pure sunrise rule vs published tables: 690 of 701 days agree.
+- Pure sunrise rule vs published tables: 721 of 732 days agree.
