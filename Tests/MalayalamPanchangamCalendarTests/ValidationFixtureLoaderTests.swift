@@ -6,7 +6,7 @@ final class ValidationFixtureLoaderTests: XCTestCase {
         let url = try sampleFixtureURL()
         let loaded = try ValidationFixtureLoader.load(from: url)
 
-        XCTAssertEqual(loaded.sourceName, "Historical Malayalam Calendar Archive - Thrissur Sample")
+        XCTAssertEqual(loaded.sourceName, "Kerala Panchangam Reference Fixtures — Thrissur (IST UTC+5:30)")
         XCTAssertNotNil(loaded.fixtures["thrissur|2026-01-01"])
         XCTAssertNotNil(loaded.fixtures["thrissur|2026-04-14"])
         XCTAssertEqual(loaded.fixtures["thrissur|2026-04-14"]?.malayalamMonth, .medam)
@@ -20,7 +20,7 @@ final class ValidationFixtureLoaderTests: XCTestCase {
 
         let expected = await source.expectedValues(for: day)
 
-        XCTAssertEqual(source.sourceName, "Historical Malayalam Calendar Archive - Thrissur Sample")
+        XCTAssertEqual(source.sourceName, "Kerala Panchangam Reference Fixtures — Thrissur (IST UTC+5:30)")
         XCTAssertEqual(expected?.malayalamDay, 1)
         XCTAssertEqual(expected?.malayalamMonth, .medam)
     }
@@ -34,7 +34,7 @@ final class ValidationFixtureLoaderTests: XCTestCase {
         let result = await validator.validate(day: day)
 
         XCTAssertFalse(result.passed)
-        XCTAssertEqual(result.sourceName, "Historical Malayalam Calendar Archive - Thrissur Sample")
+        XCTAssertEqual(result.sourceName, "Kerala Panchangam Reference Fixtures — Thrissur (IST UTC+5:30)")
         XCTAssertEqual(result.confidenceScore, 0.55)
     }
 

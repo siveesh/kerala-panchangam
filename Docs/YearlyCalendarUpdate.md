@@ -24,4 +24,5 @@ misses sit 5 to 48 minutes after sunrise, so a few days per year always need a m
 - Overrides apply only to locations in the table's time zone (Asia/Kolkata).
 - Switch to "Sunrise Nakshatra" in Settings to see the pure calculation.
 - `Data/ValidationFixtures/thrissur-sample.json` has nakshatra values that disagree with the
-  calendar (for example 2026-04-14) and one misspelled name (`vishakam`); do not use it as a reference.
+  calendar (for example 2026-04-14), so do not use its stars as a reference. Its Rahu, Yamagandam
+  and Gulika times follow the standard weekday table and are fine.
